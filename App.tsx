@@ -2,8 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { View, ActivityIndicator } from 'react-native';
-import * as SecureStore from 'expo-secure-store';
+import { View, ActivityIndicator, DeviceEventEmitter } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
 
@@ -14,9 +13,10 @@ import { CreateCommunityScreen } from './screens/Build';
 import { BuildStack } from './navigation/BuildStack';
 import { ExploreScreen, CommunityDetailScreen } from './screens/Explore';
 import { EngageScreen, SurveyIntroScreen, SurveyQuestionsScreen } from './screens/Engage';
-import { ProfileScreen } from './screens/Profile';
+import { ProfileStack } from './navigation/ProfileStack';
 import { Icon } from './components/Icons';
 import { AppProvider } from './context/AppContext';
+import { getStoredToken, login, logout, validateToken } from './services/api';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -47,7 +47,7 @@ function MainTabs({ onLogout }: { onLogout: () => void }) {
       <Tab.Screen name="Explore" component={ExploreScreen} />
       <Tab.Screen name="Engage" component={EngageScreen} />
       <Tab.Screen name="Profile">
-        {() => <ProfileScreen onLogout={onLogout} />}
+        {() => <ProfileStack onLogout={onLogout} />}
       </Tab.Screen>
     </Tab.Navigator>
   );
@@ -57,6 +57,11 @@ export default function App() {
   const [isLoading, setIsLoading] = useState(true);
   const [userToken, setUserToken] = useState<string | null>(null);
 
+  useEffect(() => {
+    const subscription = DeviceEventEmitter.addListener('wehum:session-expired', () => setUserToken(null));
+    return () => subscription.remove();
+  }, []);
+
   const [fontsLoaded] = useFonts({
     // 'BrandSerif': require('./assets/fonts/BrandSerif.ttf'),
     // 'BodySans': require('./assets/fonts/BodySans.ttf'),
@@ -64,9 +69,20 @@ export default function App() {
 
   useEffect(() => {
     const bootstrapAsync = async () => {
-      let token: string | null = null;   // <-- Explicitly typed
+      let token: string | null = null;
       try {
-        token = await SecureStore.getItemAsync('userToken');
+        token = await getStoredToken();
+        if (token) {
+          try {
+            const valid = await validateToken(token);
+            if (!valid) {
+              token = null;
+              await logout();
+            }
+          } catch {
+            // Network failures retain the stored session for the next attempt.
+          }
+        }
       } catch (e) {
         console.error('Failed to restore token', e);
       }
@@ -91,23 +107,24 @@ export default function App() {
       <NavigationContainer>
         <Stack.Navigator screenOptions={{ headerShown: false }}>
           {userToken == null ? (
-            // Auth Flow
             <>
-              <Stack.Screen name="Signup" component={SignupScreen} />
               <Stack.Screen name="Login">
-                {(props) => <LoginScreen {...props} onLogin={async () => {
-                  // await SecureStore.setItemAsync('userToken', 'dummy-token');
-                  setUserToken('dummy-token');
+                {(props) => <LoginScreen {...props} onLogin={async (email: string, password: string) => {
+                  const session = await login(email, password);
+                  setUserToken(session.token);
                 }} />}
+              </Stack.Screen>
+              <Stack.Screen name="Signup">
+                {(props) => <SignupScreen {...props} onLogin={(token: string) => setUserToken(token)} />}
               </Stack.Screen>
               <Stack.Screen name="AuthPending" component={AuthPendingScreen} />
             </>
           ) : (
-            // Main App
             <>
+              <Stack.Screen name="Home" component={HomeScreen} />
               <Stack.Screen name="MainApp">
-                {() => <MainTabs onLogout={() => {
-                  SecureStore.deleteItemAsync('userToken');
+                {() => <MainTabs onLogout={async () => {
+                  await logout();
                   setUserToken(null);
                 }} />}
               </Stack.Screen>

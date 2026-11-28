@@ -8,17 +8,18 @@ export const PrimaryButton = ({ title, onPress, style }: { title: string, onPres
   </TouchableOpacity>
 );
 
-export const CustomInput = ({ placeholder, secureTextEntry, value, onChangeText, icon }: any) => (
+export const CustomInput = ({ placeholder, secureTextEntry, value, onChangeText, icon, onIconPress, accessibilityLabel }: any) => (
   <View style={styles.inputContainer}>
     <TextInput
       style={styles.input}
       placeholder={placeholder}
       placeholderTextColor="#999"
       secureTextEntry={secureTextEntry}
+      accessibilityLabel={accessibilityLabel ?? placeholder}
       value={value}
       onChangeText={onChangeText}
     />
-    {icon && <View style={styles.inputIcon}>{icon}</View>}
+    {icon && (onIconPress ? <TouchableOpacity accessibilityRole="button" accessibilityLabel="Toggle password visibility" onPress={onIconPress} style={styles.inputIcon}>{icon}</TouchableOpacity> : <View style={styles.inputIcon}>{icon}</View>)}
   </View>
 );
 

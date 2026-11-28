@@ -1,4 +1,5 @@
 import React from 'react';
+import { Image } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
 interface IconProps {
@@ -53,6 +54,18 @@ const svgs: Record<string, string> = {
     <circle cx="12" cy="12" r="3" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
   </svg>`,
 
+  eye_off: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M3 3L21 21M10.6 10.6A2 2 0 0013.4 13.4M9.9 5.2A10.7 10.7 0 0112 5C18.5 5 22 12 22 12A16 16 0 0118.8 16.2M6.2 6.2A16 16 0 002 12S5.5 19 12 19C13.3 19 14.5 18.8 15.5 18.3" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`,
+
+  heart: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 00-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 00-.1-7.8z" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`,
+
+  send: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`,
+
   upload: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
     <path d="M21 15V19C21 19.5304 20.7893 20.0391 20.4142 20.4142C20.0391 20.7893 19.5304 21 19 21H5C4.46957 21 3.96086 20.7893 3.58579 20.4142C3.21071 20.0391 3 19.5304 3 19V15" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="M17 8L12 3L7 8" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -80,6 +93,9 @@ const svgs: Record<string, string> = {
 };
 
 export const Icon: React.FC<IconProps> = ({ name, size = 24, color = '#000' }) => {
+  if (name === 'logo') return <Image source={require('../assets/icons/logo.png')} resizeMode="contain" style={{ width: size, height: size }} />;
+  if (name === 'bee_hive') return <Image source={require('../assets/icons/beehive.png')} resizeMode="contain" style={{ width: size, height: size }} />;
+  if (name === 'bee_heart') return <Image source={require('../assets/icons/beeheart.png')} resizeMode="contain" style={{ width: size, height: size }} />;
   const rawSvg = svgs[name];
 
   if (!rawSvg) {
@@ -87,10 +103,11 @@ export const Icon: React.FC<IconProps> = ({ name, size = 24, color = '#000' }) =
     return null;
   }
 
-  // Replace hardcoded width and height with dynamic size
-  let svgString = rawSvg
-    .replace(/width="[^"]*"/g, `width="${size}"`)
-    .replace(/height="[^"]*"/g, `height="${size}"`);
+  // Override only actual icon colors. Width/height are passed as SvgXml props;
+  // rewriting width attributes also matches the `width` inside `stroke-width`.
+  const svgString = rawSvg
+    .replace(/stroke="black"/g, `stroke="${color}"`)
+    .replace(/fill="black"/g, `fill="${color}"`);
 
   return <SvgXml xml={svgString} width={size} height={size} />;
 };
